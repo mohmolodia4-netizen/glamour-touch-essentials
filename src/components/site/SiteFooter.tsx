@@ -12,11 +12,13 @@ export function SiteFooter() {
     <footer className="mt-24 border-t border-border bg-secondary/60">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-3">
         <div>
-          {settings?.logo_url ? (
-            <img src={settings.logo_url} alt={settings.site_name || "Glamour Touch"} className="max-h-14 max-w-44 object-contain" />
-          ) : (
-            <p className="font-display text-xl text-primary">{settings?.site_name || "Glamour Touch"}</p>
-          )}
+          <div className="flex h-14 w-44 items-center">
+            {settings?.logo_url ? (
+              <img src={settings.logo_url} alt={settings.site_name || "Glamour Touch"} className="size-full object-contain" />
+            ) : (
+              <p className="font-display text-xl text-primary">{settings?.site_name || "Glamour Touch"}</p>
+            )}
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">{settings?.site_tagline || t("brand.tagline")}</p>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
             {t("footer.about")}

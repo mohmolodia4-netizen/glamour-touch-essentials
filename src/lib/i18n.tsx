@@ -26,12 +26,26 @@ const I18nContext = createContext<Ctx>({
   t: (key, vars) => translate("fr", key, vars),
 });
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("fr");
+function persistLanguage(lang: Lang) {
+  window.localStorage.setItem(STORAGE_KEY, lang);
+  document.cookie = `${STORAGE_KEY}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
+}
+
+export function I18nProvider({
+  children,
+  initialLang = "fr",
+}: {
+  children: ReactNode;
+  initialLang?: Lang;
+}) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "ar" || saved === "fr") setLangState(saved);
+    if (saved === "ar" || saved === "fr") {
+      setLangState(saved);
+      persistLanguage(saved);
+    }
   }, []);
 
   useEffect(() => {
@@ -41,7 +55,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
+    persistLanguage(next);
   }, []);
 
   const t = useCallback<Ctx["t"]>((key, vars) => translate(lang, key, vars), [lang]);

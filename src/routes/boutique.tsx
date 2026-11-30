@@ -1,11 +1,21 @@
 import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, useQuery } from "@tanstack/react-query";
 
 import { ProductCard } from "@/components/site/ProductCard";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { categoriesQuery, productsQuery } from "@/lib/store";
+import {
+  StorefrontNotFound,
+  StorefrontRouteError,
+} from "@/components/site/StorefrontRouteState";
+import { ProductGridSkeleton } from "@/components/site/StorefrontSkeletons";
+import {
+  categoriesQuery,
+  productsQuery,
+  publicSettingsQuery,
+  variantCoversQuery,
+} from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type BoutiqueSearch = { categorie?: string | undefined };
@@ -15,6 +25,17 @@ export const Route = createFileRoute("/boutique")({
     categorie:
       typeof search["categorie"] === "string" ? search["categorie"] : undefined,
   }),
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(publicSettingsQuery()),
+      context.queryClient.ensureQueryData(categoriesQuery()),
+      context.queryClient.ensureQueryData(productsQuery()),
+      context.queryClient.ensureQueryData(variantCoversQuery()),
+    ]);
+    return { dehydratedState: dehydrate(context.queryClient) };
+  },
+  errorComponent: StorefrontRouteError,
+  notFoundComponent: StorefrontNotFound,
 
   head: () => ({
     meta: [
@@ -33,8 +54,17 @@ export const Route = createFileRoute("/boutique")({
       },
     ],
   }),
-  component: Boutique,
+  component: BoutiqueRoute,
 });
+
+function BoutiqueRoute() {
+  const { dehydratedState } = Route.useLoaderData();
+  return (
+    <HydrationBoundary state={dehydratedState}>
+      <Boutique />
+    </HydrationBoundary>
+  );
+}
 
 function Boutique() {
   const { categorie } = Route.useSearch();
@@ -87,7 +117,7 @@ function Boutique() {
 
         <div className="mt-12">
           {isLoading ? (
-            <p className="text-center text-sm text-muted-foreground">{t("common.loading")}</p>
+            <ProductGridSkeleton />
           ) : visible.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground">
               {t("shop.empty")}

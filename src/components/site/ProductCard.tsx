@@ -58,7 +58,7 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           ) : null}
         </div>
-        <div className="mt-4 space-y-1 text-center">
+        <div className="mt-4 min-h-14 space-y-1 text-center">
           <h3 className="font-display text-lg text-foreground">{product.name}</h3>
           <p className="flex items-center justify-center gap-2 text-sm">
             <span className="text-primary">{formatDzd(product.price)}</span>

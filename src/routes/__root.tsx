@@ -1,5 +1,11 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import {
+  dehydrate,
+  HydrationBoundary,
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -18,7 +24,9 @@ import { PixelLoader } from "@/components/site/PixelLoader";
 import { CartProvider } from "@/lib/cart";
 import { I18nProvider } from "@/lib/i18n";
 import { publicSettingsQuery } from "@/lib/store";
+import { getPreferredLanguage } from "@/lib/language.functions";
 
+const LANGUAGE_SCRIPT = `(function(){try{var stored=window.localStorage.getItem("glamour-touch-lang");var match=document.cookie.match(/(?:^|; )glamour-touch-lang=(ar|fr)(?:;|$)/);var lang=stored==="ar"||stored==="fr"?stored:(match?match[1]:"fr");document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.cookie="glamour-touch-lang="+lang+"; Path=/; Max-Age=31536000; SameSite=Lax";}catch(e){}})();`;
 
 function NotFoundComponent() {
   return (
@@ -81,6 +89,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: async ({ context }) => {
+    const [lang] = await Promise.all([
+      getPreferredLanguage(),
+      context.queryClient.ensureQueryData(publicSettingsQuery()),
+    ]);
+    return { lang, dehydratedState: dehydrate(context.queryClient) };
+  },
+  staleTime: Infinity,
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -107,6 +123,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
+    scripts: [{ children: LANGUAGE_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -131,36 +148,31 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { lang: initialLang, dehydratedState } = Route.useLoaderData();
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BrandColor />
-      <PixelLoader />
-      <Toaster position="top-center" richColors />
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <I18nProvider>
-        <CartProvider>
-          <Outlet />
-          <PwaInstall />
-        </CartProvider>
-      </I18nProvider>
+      <HydrationBoundary state={dehydratedState}>
+        <BrandColor />
+        <PixelLoader />
+        <Toaster position="top-center" richColors />
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <I18nProvider initialLang={initialLang}>
+          <CartProvider>
+            <Outlet />
+            <PwaInstall />
+          </CartProvider>
+        </I18nProvider>
+      </HydrationBoundary>
     </QueryClientProvider>
-
   );
 }
 
 function BrandColor() {
   const { data: settings } = useQuery(publicSettingsQuery());
-  useEffect(() => {
-    const color = settings?.primary_color;
-    if (color && /^#[0-9a-fA-F]{6}$/.test(color)) {
-      document.documentElement.style.setProperty("--brand-primary", color);
-    } else {
-      document.documentElement.style.removeProperty("--brand-primary");
-    }
-    return () => {
-      document.documentElement.style.removeProperty("--brand-primary");
-    };
-  }, [settings?.primary_color]);
-  return null;
+  const color = settings?.primary_color;
+  if (!color || !/^#[0-9a-fA-F]{6}$/.test(color)) return null;
+
+  // Server-render the override so the brand color is present before first paint.
+  return <style>{`:root{--brand-primary:${color}}`}</style>;
 }

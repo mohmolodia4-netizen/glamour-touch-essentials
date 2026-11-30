@@ -1,16 +1,21 @@
 import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { OrderForm } from "@/components/checkout/OrderForm";
 import { AddToCart } from "@/components/cart/AddToCart";
-import { useFeature } from "@/lib/features";
+import { resolveFeature, useFeature } from "@/lib/features";
 import { hasQtyDiscount } from "@/lib/store";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ProductCard } from "@/components/site/ProductCard";
+import {
+  StorefrontNotFound,
+  StorefrontRouteError,
+} from "@/components/site/StorefrontRouteState";
+import { ProductPageSkeleton } from "@/components/site/StorefrontSkeletons";
 import { Button } from "@/components/ui/button";
 import { trackPixel } from "@/lib/pixel";
 import {
@@ -19,9 +24,30 @@ import {
   productVariantsQuery,
   productsQuery,
   publicSettingsQuery,
+  shippingRatesQuery,
+  variantCoversQuery,
 } from "@/lib/store";
 
 export const Route = createFileRoute("/product/$id")({
+  loader: async ({ context, params }) => {
+    const [settings, product] = await Promise.all([
+      context.queryClient.ensureQueryData(publicSettingsQuery()),
+      context.queryClient.ensureQueryData(productQuery(params.id)),
+      context.queryClient.ensureQueryData(productVariantsQuery(params.id)),
+      context.queryClient.ensureQueryData(shippingRatesQuery()),
+    ]);
+
+    if (resolveFeature(settings?.features, "similar_products", false) && product?.category_id) {
+      await Promise.all([
+        context.queryClient.ensureQueryData(productsQuery()),
+        context.queryClient.ensureQueryData(variantCoversQuery()),
+      ]);
+    }
+
+    return { dehydratedState: dehydrate(context.queryClient) };
+  },
+  errorComponent: StorefrontRouteError,
+  notFoundComponent: StorefrontNotFound,
   head: () => ({
     meta: [
       { title: "Produit — Glamour Touch" },
@@ -39,8 +65,17 @@ export const Route = createFileRoute("/product/$id")({
       },
     ],
   }),
-  component: ProductPage,
+  component: ProductRoute,
 });
+
+function ProductRoute() {
+  const { dehydratedState } = Route.useLoaderData();
+  return (
+    <HydrationBoundary state={dehydratedState}>
+      <ProductPage />
+    </HydrationBoundary>
+  );
+}
 
 function ProductPage() {
   const { id } = Route.useParams();
@@ -103,7 +138,7 @@ function ProductPage() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-5 py-10">
         {isLoading ? (
-          <p className="py-24 text-center text-sm text-muted-foreground">{t("common.loading")}</p>
+          <ProductPageSkeleton />
         ) : !product ? (
           <div className="py-24 text-center">
             <h1 className="font-display text-3xl">{t("product.notFound")}</h1>
