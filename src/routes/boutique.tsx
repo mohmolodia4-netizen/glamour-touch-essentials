@@ -1,6 +1,11 @@
 import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { dehydrate, HydrationBoundary, useQuery } from "@tanstack/react-query";
+import {
+  dehydrate,
+  HydrationBoundary,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import { Suspense } from "react";
 
 import { ProductCard } from "@/components/site/ProductCard";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -9,7 +14,7 @@ import {
   StorefrontNotFound,
   StorefrontRouteError,
 } from "@/components/site/StorefrontRouteState";
-import { ProductGridSkeleton } from "@/components/site/StorefrontSkeletons";
+import { BoutiquePageSkeleton } from "@/components/site/StorefrontSkeletons";
 import {
   categoriesQuery,
   productsQuery,
@@ -61,15 +66,24 @@ function BoutiqueRoute() {
   const { dehydratedState } = Route.useLoaderData();
   return (
     <HydrationBoundary state={dehydratedState}>
-      <Boutique />
+      <Suspense
+        fallback={
+          <>
+            <SiteHeader />
+            <BoutiquePageSkeleton />
+          </>
+        }
+      >
+        <Boutique />
+      </Suspense>
     </HydrationBoundary>
   );
 }
 
 function Boutique() {
   const { categorie } = Route.useSearch();
-  const { data: products = [], isLoading } = useQuery(productsQuery());
-  const { data: categories = [] } = useQuery(categoriesQuery());
+  const { data: products } = useSuspenseQuery(productsQuery());
+  const { data: categories } = useSuspenseQuery(categoriesQuery());
   const { t } = useI18n();
 
   const active = categories.find((category) => category.slug === categorie) ?? null;
@@ -116,12 +130,8 @@ function Boutique() {
         </div>
 
         <div className="mt-12">
-          {isLoading ? (
-            <ProductGridSkeleton />
-          ) : visible.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground">
-              {t("shop.empty")}
-            </p>
+          {visible.length === 0 ? (
+            <p className="text-center text-sm text-muted-foreground">{t("shop.empty")}</p>
           ) : (
             <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
               {visible.map((product) => (

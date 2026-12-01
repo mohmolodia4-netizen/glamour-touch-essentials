@@ -1,5 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { dehydrate, HydrationBoundary, useQuery } from "@tanstack/react-query";
+import {
+  dehydrate,
+  HydrationBoundary,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import { Suspense } from "react";
 
 import heroBag from "@/assets/hero-bag.jpg";
 import { ProductCard } from "@/components/site/ProductCard";
@@ -9,10 +14,7 @@ import {
   StorefrontNotFound,
   StorefrontRouteError,
 } from "@/components/site/StorefrontRouteState";
-import {
-  CategoryGridSkeleton,
-  ProductGridSkeleton,
-} from "@/components/site/StorefrontSkeletons";
+import { HomePageSkeleton } from "@/components/site/StorefrontSkeletons";
 import { Button } from "@/components/ui/button";
 import {
   categoriesQuery,
@@ -59,7 +61,16 @@ function HomeRoute() {
   const { dehydratedState } = Route.useLoaderData();
   return (
     <HydrationBoundary state={dehydratedState}>
-      <Home />
+      <Suspense
+        fallback={
+          <>
+            <SiteHeader />
+            <HomePageSkeleton />
+          </>
+        }
+      >
+        <Home />
+      </Suspense>
     </HydrationBoundary>
   );
 }
@@ -75,9 +86,9 @@ function SectionTitle({ overline, title }: { overline: string; title: string }) 
 }
 
 function Home() {
-  const { data: products = [], isLoading: productsLoading } = useQuery(productsQuery());
-  const { data: categories = [], isLoading: categoriesLoading } = useQuery(categoriesQuery());
-  const { data: settings } = useQuery(publicSettingsQuery());
+  const { data: products } = useSuspenseQuery(productsQuery());
+  const { data: categories } = useSuspenseQuery(categoriesQuery());
+  const { data: settings } = useSuspenseQuery(publicSettingsQuery());
   const { t } = useI18n();
 
   const bestSellers = products.filter((product) => product.featured).slice(0, 8);
@@ -118,60 +129,48 @@ function Home() {
       </section>
 
       <main className="mx-auto max-w-6xl px-5 py-20">
-        {productsLoading || bestSellers.length > 0 ? (
+        {bestSellers.length > 0 ? (
           <section className="mb-24">
             <SectionTitle overline={t("home.bestOverline")} title={t("home.bestTitle")} />
-            {productsLoading ? (
-              <ProductGridSkeleton />
-            ) : (
-              <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-                {bestSellers.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            )}
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+              {bestSellers.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
           </section>
         ) : null}
 
-        {categoriesLoading || categories.length > 0 ? (
+        {categories.length > 0 ? (
           <section className="mb-24">
             <SectionTitle overline={t("home.catOverline")} title={t("home.catTitle")} />
-            {categoriesLoading ? (
-              <CategoryGridSkeleton />
-            ) : (
-              <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-                {categories.map((category) => (
-                  <Link
-                    key={category.id}
-                    to="/boutique"
-                    search={{ categorie: category.slug }}
-                    className="group relative aspect-square overflow-hidden rounded-sm bg-secondary"
-                  >
-                    {category.image_url ? (
-                      <img
-                        src={category.image_url}
-                        alt={category.name}
-                        className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : null}
-                    <span className="absolute inset-x-0 bottom-0 bg-card/85 py-3 text-center text-xs uppercase tracking-[0.2em] text-foreground">
-                      {category.name}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
+            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  to="/boutique"
+                  search={{ categorie: category.slug }}
+                  className="group relative aspect-square overflow-hidden rounded-sm bg-secondary"
+                >
+                  {category.image_url ? (
+                    <img
+                      src={category.image_url}
+                      alt={category.name}
+                      className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  ) : null}
+                  <span className="absolute inset-x-0 bottom-0 bg-card/85 py-3 text-center text-xs uppercase tracking-[0.2em] text-foreground">
+                    {category.name}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </section>
         ) : null}
 
         <section>
           <SectionTitle overline={t("home.newOverline")} title={t("home.newTitle")} />
-          {productsLoading ? (
-            <ProductGridSkeleton />
-          ) : newArrivals.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground">
-              {t("home.soon")}
-            </p>
+          {newArrivals.length === 0 ? (
+            <p className="text-center text-sm text-muted-foreground">{t("home.soon")}</p>
           ) : (
             <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
               {newArrivals.map((product) => (

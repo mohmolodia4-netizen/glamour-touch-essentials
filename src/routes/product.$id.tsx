@@ -1,8 +1,12 @@
 import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { dehydrate, HydrationBoundary, useQuery } from "@tanstack/react-query";
+import {
+  dehydrate,
+  HydrationBoundary,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { OrderForm } from "@/components/checkout/OrderForm";
 import { AddToCart } from "@/components/cart/AddToCart";
@@ -72,34 +76,56 @@ function ProductRoute() {
   const { dehydratedState } = Route.useLoaderData();
   return (
     <HydrationBoundary state={dehydratedState}>
-      <ProductPage />
+      <Suspense
+        fallback={
+          <>
+            <SiteHeader />
+            <main className="mx-auto max-w-6xl px-5 py-10">
+              <ProductPageSkeleton />
+            </main>
+          </>
+        }
+      >
+        <ProductPage />
+      </Suspense>
     </HydrationBoundary>
+  );
+}
+
+function SimilarProducts({ categoryId, productId }: { categoryId: string; productId: string }) {
+  const { data: categoryProducts } = useSuspenseQuery(productsQuery());
+  const { t } = useI18n();
+  const relatedProducts = categoryProducts
+    .filter((item) => item.category_id === categoryId && item.id !== productId)
+    .slice(0, 4);
+
+  if (relatedProducts.length < 2) return null;
+
+  return (
+    <section className="mt-16">
+      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+        {t("product.similar")}
+      </p>
+      <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+        {relatedProducts.map((item) => (
+          <ProductCard key={item.id} product={item} />
+        ))}
+      </div>
+    </section>
   );
 }
 
 function ProductPage() {
   const { id } = Route.useParams();
-  const { data: product, isLoading } = useQuery(productQuery(id));
-  const { data: settings } = useQuery(publicSettingsQuery());
-  const { data: variants = [] } = useQuery(productVariantsQuery(id));
+  const { data: product } = useSuspenseQuery(productQuery(id));
+  const { data: settings } = useSuspenseQuery(publicSettingsQuery());
+  const { data: variants } = useSuspenseQuery(productVariantsQuery(id));
   const [index, setIndex] = useState(0);
   const { t } = useI18n();
   const cartOn = useFeature("cart", true);
   const similarOn = useFeature("similar_products", false);
   const qtyDiscountOn = useFeature("qty_discount", false);
   const categoryId = product?.category_id ?? null;
-  const { data: categoryProducts = [] } = useQuery({
-    ...productsQuery(),
-    enabled: similarOn && categoryId !== null,
-  });
-
-  const relatedProducts =
-    similarOn && categoryId !== null && product
-      ? categoryProducts
-          .filter((item) => item.category_id === categoryId && item.id !== product.id)
-          .slice(0, 4)
-      : [];
-  const showSimilar = relatedProducts.length >= 2;
 
   const orderedVariants = [...variants].sort((a, b) => a.sort_order - b.sort_order);
   const defaultVariant =
@@ -137,9 +163,7 @@ function ProductPage() {
     <div className="min-h-screen">
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-5 py-10">
-        {isLoading ? (
-          <ProductPageSkeleton />
-        ) : !product ? (
+        {!product ? (
           <div className="py-24 text-center">
             <h1 className="font-display text-3xl">{t("product.notFound")}</h1>
             <Button asChild variant="outline" className="mt-6 rounded-sm">
@@ -285,17 +309,10 @@ function ProductPage() {
             </div>
           </div>
         )}
-        {showSimilar ? (
-          <section className="mt-16">
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              {t("product.similar")}
-            </p>
-            <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-              {relatedProducts.map((item) => (
-                <ProductCard key={item.id} product={item} />
-              ))}
-            </div>
-          </section>
+        {similarOn && categoryId && product ? (
+          <Suspense fallback={null}>
+            <SimilarProducts categoryId={categoryId} productId={product.id} />
+          </Suspense>
         ) : null}
       </main>
       <SiteFooter />
