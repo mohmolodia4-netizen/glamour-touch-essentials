@@ -49,7 +49,7 @@ export function PwaTab() {
     if (!file) return;
     setUploading(key);
     try {
-      set(key, await uploadImage(file));
+      set(key, await uploadImage(file, { original: true }));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Échec de l'envoi");
     } finally {

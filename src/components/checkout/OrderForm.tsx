@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, ShieldCheck, Truck, X } from "lucide-react";
 
@@ -30,7 +30,7 @@ import { discountedUnit } from "@/lib/store";
 type DeliveryType = "domicile" | "stopdesk";
 type Line = { color: string; quantity: number };
 
-export function OrderForm({ product }: { product: Product }) {
+export const OrderForm = memo(function OrderForm({ product }: { product: Product }) {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [wilayaCode, setWilayaCode] = useState<string>("");
@@ -134,6 +134,18 @@ export function OrderForm({ product }: { product: Product }) {
         })),
     [stopdesks, commune],
   );
+
+  const selectWilaya = useCallback((value: string) => {
+    setWilayaCode(value);
+    setCommune("");
+    setDeskAddress("");
+    // Focusing the form already starts checkout; preserve the selection fallback.
+    touchCheckout();
+  }, [startedCheckout, product]);
+  const selectCommune = useCallback((value: string) => {
+    setCommune(value);
+    setDeskAddress("");
+  }, []);
 
   function touchCheckout() {
     if (startedCheckout) return;
@@ -322,12 +334,7 @@ export function OrderForm({ product }: { product: Product }) {
             id="wilaya"
             options={wilayaOptions}
             value={wilayaCode}
-            onChange={(value) => {
-              setWilayaCode(value);
-              setCommune("");
-              setDeskAddress("");
-              touchCheckout();
-            }}
+            onChange={selectWilaya}
             placeholder={t("form.wilayaPh")}
             searchPlaceholder={t("form.wilayaSearch")}
           />
@@ -365,10 +372,7 @@ export function OrderForm({ product }: { product: Product }) {
             id="commune"
             options={communeOptions}
             value={commune}
-            onChange={(value) => {
-              setCommune(value);
-              setDeskAddress("");
-            }}
+            onChange={selectCommune}
             placeholder={
               code
                 ? deliveryType === "stopdesk" && communeOptions.length === 0
@@ -568,4 +572,4 @@ export function OrderForm({ product }: { product: Product }) {
 
     </form>
   );
-}
+});

@@ -23,6 +23,7 @@ import {
   variantCoversQuery,
 } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
+import { imageSrcSet } from "@/lib/responsive-image";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
@@ -116,12 +117,17 @@ function Home() {
               </Button>
             </div>
           </div>
-          <div className="hero-image-enter aspect-4/3 overflow-hidden rounded-sm shadow-soft">
+          <div className="aspect-4/3 overflow-hidden rounded-sm shadow-soft">
             <img
               src={settings?.hero_image_url || heroBag}
               alt={t("home.heroAlt")}
               width={1600}
               height={1200}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              srcSet={imageSrcSet(settings?.hero_image_url)}
+              sizes="(min-width: 1152px) 536px, (min-width: 768px) 46vw, calc(100vw - 40px)"
               className="hero-image-zoom size-full object-cover"
             />
           </div>
@@ -155,6 +161,12 @@ function Home() {
                     <img
                       src={category.image_url}
                       alt={category.name}
+                      width={400}
+                      height={400}
+                      loading="lazy"
+                      decoding="async"
+                      srcSet={imageSrcSet(category.image_url)}
+                      sizes="(min-width: 1152px) 263px, (min-width: 1024px) 23vw, 45vw"
                       className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   ) : null}

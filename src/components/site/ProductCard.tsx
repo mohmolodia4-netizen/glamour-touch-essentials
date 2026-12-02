@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ImageIcon } from "lucide-react";
 
 import { QuickAddToCart } from "@/components/cart/QuickAddToCart";
+import { imageSrcSet } from "@/lib/responsive-image";
 import {
   formatDzd,
   pickVariantCover,
@@ -39,6 +40,12 @@ export function ProductCard({ product }: { product: Product }) {
             <img
               src={cover}
               alt={product.name}
+              width={400}
+              height={500}
+              loading="lazy"
+              decoding="async"
+              srcSet={imageSrcSet(cover)}
+              sizes="(min-width: 1152px) 260px, (min-width: 1024px) 23vw, 45vw"
               className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           ) : (

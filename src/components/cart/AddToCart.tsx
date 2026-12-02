@@ -2,17 +2,17 @@ import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCart } from "@/lib/cart";
+import { useCartActions } from "@/lib/cart";
 import { productVariantsQuery, type Product } from "@/lib/store";
 
 /** Uses the same variant data (productVariantsQuery) as the order form. */
-export function AddToCart({ product, cover }: { product: Product; cover: string | null }) {
-  const { addItem } = useCart();
+export const AddToCart = memo(function AddToCart({ product, cover }: { product: Product; cover: string | null }) {
+  const { addItem } = useCartActions();
   const { t } = useI18n();
   const { data: variants = [] } = useQuery(productVariantsQuery(product.id));
   const available = useMemo(() => variants.filter((v) => v.stock_quantity > 0), [variants]);
@@ -90,4 +90,4 @@ export function AddToCart({ product, cover }: { product: Product; cover: string 
       </Link>
     </div>
   );
-}
+});

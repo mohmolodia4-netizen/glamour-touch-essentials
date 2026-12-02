@@ -153,7 +153,7 @@ export function SettingsTab() {
     }
     setUploading(field === "logo_url" ? "logo" : "hero");
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, { original: field === "logo_url" });
       setForm((current) => ({ ...current, [field]: url }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Échec de l'envoi");

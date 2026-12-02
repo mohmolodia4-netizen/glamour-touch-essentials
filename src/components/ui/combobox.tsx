@@ -1,6 +1,6 @@
 import { useI18n } from "@/lib/i18n";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 export type ComboboxOption = { value: string; label: string; hint?: string };
 
-export function Combobox({
+export const Combobox = memo(function Combobox({
   options,
   value,
   onChange,
@@ -94,4 +94,4 @@ export function Combobox({
       </PopoverContent>
     </Popover>
   );
-}
+});

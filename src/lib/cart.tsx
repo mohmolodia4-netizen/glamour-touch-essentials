@@ -45,6 +45,8 @@ const EMPTY_CART: CartContextValue = {
   clearCart: noop,
 };
 const CartContext = createContext<CartContextValue | null>(null);
+type CartActions = Pick<CartContextValue, "addItem" | "updateQuantity" | "removeItem" | "clearCart">;
+const CartActionsContext = createContext<CartActions>(EMPTY_CART);
 
 const same = (item: CartItem, productId: string, colorName: string | null) =>
   item.product_id === productId && (item.color_name ?? null) === (colorName ?? null);
@@ -130,7 +132,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items, unitPrice, addItem, updateQuantity, removeItem, clearCart],
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  const actions = useMemo(() => ({ addItem, updateQuantity, removeItem, clearCart }), [addItem, updateQuantity, removeItem, clearCart]);
+  return <CartActionsContext.Provider value={actions}><CartContext.Provider value={value}>{children}</CartContext.Provider></CartActionsContext.Provider>;
+}
+
+export function useCartActions() {
+  return useContext(CartActionsContext);
 }
 
 export function useCart() {

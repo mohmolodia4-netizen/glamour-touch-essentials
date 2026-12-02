@@ -6,7 +6,8 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { imageSrcSet } from "@/lib/responsive-image";
 
 import { OrderForm } from "@/components/checkout/OrderForm";
 import { AddToCart } from "@/components/cart/AddToCart";
@@ -127,7 +128,7 @@ function ProductPage() {
   const qtyDiscountOn = useFeature("qty_discount", false);
   const categoryId = product?.category_id ?? null;
 
-  const orderedVariants = [...variants].sort((a, b) => a.sort_order - b.sort_order);
+  const orderedVariants = useMemo(() => [...variants].sort((a, b) => a.sort_order - b.sort_order), [variants]);
   const defaultVariant =
     orderedVariants.find((variant) => variant.is_default && variant.image_url) ??
     orderedVariants.find((variant) => variant.image_url) ??
@@ -178,6 +179,13 @@ function ProductPage() {
                   <img
                     src={images[index]}
                     alt={product.name}
+                    width={800}
+                    height={1000}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    srcSet={imageSrcSet(images[index])}
+                    sizes="(min-width: 1152px) 536px, (min-width: 1024px) 46vw, calc(100vw - 40px)"
                     className="size-full object-cover"
                   />
                 ) : (
@@ -228,6 +236,12 @@ function ProductPage() {
                       <img
                         src={image}
                         alt=""
+                        width={80}
+                        height={80}
+                        loading="lazy"
+                        decoding="async"
+                        srcSet={imageSrcSet(image)}
+                        sizes="80px"
                         className="size-full object-cover"
                       />
                     </button>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useCart } from "@/lib/cart";
 import { formatDzd } from "@/lib/store";
+import { imageSrcSet } from "@/lib/responsive-image";
 
 export function CartLines() {
   const { items, updateQuantity, removeItem, unitPrice } = useCart();
@@ -17,7 +18,7 @@ export function CartLines() {
         <li key={`${item.product_id}-${item.color_name}`} className="flex gap-3 py-4">
           <div className="size-16 shrink-0 overflow-hidden rounded-sm bg-secondary">
             {item.image_url ? (
-              <img src={item.image_url} alt="" className="size-full object-cover" />
+              <img src={item.image_url} alt="" width={64} height={64} loading="lazy" decoding="async" srcSet={imageSrcSet(item.image_url)} sizes="64px" className="size-full object-cover" />
             ) : (
               <ImageIcon className="m-auto mt-5 size-5 text-muted-foreground" />
             )}

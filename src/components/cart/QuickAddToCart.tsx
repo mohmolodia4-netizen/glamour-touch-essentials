@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useCart } from "@/lib/cart";
+import { useCartActions } from "@/lib/cart";
 import { useFeature } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { productVariantsQuery, type Product, type ProductVariant } from "@/lib/store";
@@ -20,7 +20,7 @@ export function QuickAddToCart({
   hasVariants: boolean;
 }) {
   const cartOn = useFeature("cart", true);
-  const { addItem } = useCart();
+  const { addItem } = useCartActions();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const { data: variants = [], isLoading } = useQuery({
