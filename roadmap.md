@@ -7,8 +7,8 @@
 
 ## Image payload and interactions
 
-- [ ] Add prioritized primary images and lazy, dimensioned secondary images.
-- [ ] Optimize new uploads with responsive WebP sources without altering stored images.
+- [x] Add prioritized primary images and lazy, dimensioned secondary images.
+- [x] Optimize new uploads with responsive WebP sources without altering stored images.
 - [ ] Resolve HEIC decoding within the dependency constraint (awaiting user choice).
-- [ ] Investigate interaction costs and fix safe rendering overhead only.
-- [ ] Audit existing images over 200 KB and verify storefront/admin/auth/pixels.
+- [x] Investigate interaction costs and fix safe rendering overhead only.
+- [x] Audit existing images over 200 KB and verify storefront/admin/auth/pixels.
