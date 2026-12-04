@@ -12,3 +12,10 @@
 - [x] Keep HEIC originals when unsupported, without a new decoder.
 - [x] Investigate interaction costs and fix safe rendering overhead only.
 - [x] Audit existing images over 200 KB and verify storefront/admin/auth/pixels.
+
+## Fonts, JavaScript, and caching
+
+- [ ] Load only used font weights, preload active-language fonts, and defer Cairo until Arabic.
+- [ ] Keep admin libraries off the home page and defer non-critical PWA/cart code.
+- [ ] Add safe cache headers for fingerprinted assets and the service worker.
+- [ ] Verify home, Arabic, cart, product order form, pixels, and build output.
