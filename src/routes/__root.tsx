@@ -14,19 +14,23 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
-import { PwaInstall } from "@/components/site/PwaInstall";
 import { PixelLoader } from "@/components/site/PixelLoader";
 import { CartProvider } from "@/lib/cart";
 import { I18nProvider } from "@/lib/i18n";
 import { publicSettingsQuery } from "@/lib/store";
 import { getPreferredLanguage } from "@/lib/language.functions";
+import { FONT_PRELOADS, fontLoaderSource } from "@/lib/fonts";
 
-const LANGUAGE_SCRIPT = `(function(){try{var stored=window.localStorage.getItem("glamour-touch-lang");var match=document.cookie.match(/(?:^|; )glamour-touch-lang=(ar|fr)(?:;|$)/);var lang=stored==="ar"||stored==="fr"?stored:(match?match[1]:"fr");document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.cookie="glamour-touch-lang="+lang+"; Path=/; Max-Age=31536000; SameSite=Lax";}catch(e){}})();`;
+const PwaInstall = lazy(() =>
+  import("@/components/site/PwaInstall").then((m) => ({ default: m.PwaInstall })),
+);
+
+const LANGUAGE_SCRIPT = `(function(){try{var stored=window.localStorage.getItem("glamour-touch-lang");var match=document.cookie.match(/(?:^|; )glamour-touch-lang=(ar|fr)(?:;|$)/);var lang=stored==="ar"||stored==="fr"?stored:(match?match[1]:"fr");document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.cookie="glamour-touch-lang="+lang+"; Path=/; Max-Age=31536000; SameSite=Lax";}catch(e){}})();${fontLoaderSource('document.documentElement.lang')}`;
 
 function NotFoundComponent() {
   return (
@@ -97,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     return { lang, dehydratedState: dehydrate(context.queryClient) };
   },
   staleTime: Infinity,
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -117,10 +121,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@300;400;500&family=Cairo:wght@300;400;500;600&display=swap",
-      },
+      // Font CSS is injected by LANGUAGE_SCRIPT (non-blocking); preload the active language's files.
+      ...FONT_PRELOADS[loaderData?.lang ?? "fr"].map((href) => ({
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href,
+        crossOrigin: "anonymous" as const,
+      })),
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
     scripts: [{ children: LANGUAGE_SCRIPT }],
@@ -160,7 +168,9 @@ function RootComponent() {
         <I18nProvider initialLang={initialLang}>
           <CartProvider>
             <Outlet />
-            <PwaInstall />
+            <Suspense fallback={null}>
+              <PwaInstall />
+            </Suspense>
           </CartProvider>
         </I18nProvider>
       </HydrationBoundary>

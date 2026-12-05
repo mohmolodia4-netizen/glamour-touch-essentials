@@ -15,7 +15,7 @@
 
 ## Fonts, JavaScript, and caching
 
-- [ ] Load only used font weights, preload active-language fonts, and defer Cairo until Arabic.
-- [ ] Keep admin libraries off the home page and defer non-critical PWA/cart code.
-- [ ] Add safe cache headers for fingerprinted assets and the service worker.
-- [ ] Verify home, Arabic, cart, product order form, pixels, and build output.
+- [x] Load only used font weights, preload active-language fonts, and defer Cairo until Arabic.
+- [x] Keep admin libraries off the home page and defer non-critical PWA/cart code.
+- [x] Confirm cache headers: hashed assets already immutable for 1 year, sw.js no-cache (set by hosting).
+- [x] Verify home, Arabic, cart, product order form, pixels, and build output.

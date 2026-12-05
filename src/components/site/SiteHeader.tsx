@@ -1,14 +1,34 @@
 import { useI18n } from "@/lib/i18n";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Menu } from "lucide-react";
-import { useState } from "react";
+import { Menu, ShoppingBag } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { categoriesQuery, publicSettingsQuery } from "@/lib/store";
-import { CartDrawer } from "@/components/cart/CartDrawer";
+import { useCart } from "@/lib/cart";
 import { useFeature } from "@/lib/features";
+
+const CartDrawer = lazy(() =>
+  import("@/components/cart/CartDrawer").then((m) => ({ default: m.CartDrawer })),
+);
+
+/** Same look as the drawer trigger, shown until the drawer code arrives. */
+function CartButtonFallback() {
+  const { count } = useCart();
+  const { t } = useI18n();
+  return (
+    <Button variant="ghost" size="icon" aria-label={t("cart.label")} className="relative">
+      <ShoppingBag className="size-5" />
+      {count > 0 ? (
+        <span className="absolute -end-1 -top-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+          {count}
+        </span>
+      ) : null}
+    </Button>
+  );
+}
 
 const navLinks = [
   { to: "/", label: "nav.home" },
@@ -109,7 +129,11 @@ export function SiteHeader() {
           >
             {t("lang.switch")}
           </button>
-          {cartOn ? <CartDrawer /> : null}
+          {cartOn ? (
+            <Suspense fallback={<CartButtonFallback />}>
+              <CartDrawer />
+            </Suspense>
+          ) : null}
         </div>
       </div>
     </header>

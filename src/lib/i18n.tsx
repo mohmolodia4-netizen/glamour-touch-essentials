@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import fr from "@/locales/fr.json";
 import ar from "@/locales/ar.json";
+import { ensureLanguageFonts } from "@/lib/fonts";
 
 export type Lang = "fr" | "ar";
 export type TKey = keyof typeof fr;
@@ -51,6 +52,7 @@ export function I18nProvider({
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    ensureLanguageFonts(lang);
   }, [lang]);
 
   const setLang = useCallback((next: Lang) => {
