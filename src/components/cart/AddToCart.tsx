@@ -8,7 +8,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCartActions } from "@/lib/cart";
+import { addToCartTrackingPayload } from "@/lib/cart-tracking";
+import { trackPixel } from "@/lib/pixel";
 import { productVariantsQuery, type Product } from "@/lib/store";
+import { trackTiktok } from "@/lib/tiktok-pixel";
 
 /** Uses the same variant data (productVariantsQuery) as the order form. */
 export const AddToCart = memo(function AddToCart({ product, cover }: { product: Product; cover: string | null }) {
@@ -40,6 +43,9 @@ export const AddToCart = memo(function AddToCart({ product, cover }: { product: 
       color_name: hasVariants ? color : null,
       quantity,
     });
+    const payload = addToCartTrackingPayload(product.id, Number(product.price), quantity);
+    trackPixel("AddToCart", payload);
+    trackTiktok("AddToCart", payload);
     toast.success(t("cart.added"), {
       action: { label: t("cart.see"), onClick: () => (window.location.href = "/checkout") },
     });

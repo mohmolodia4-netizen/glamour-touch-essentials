@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck, Truck } from "lucide-react";
 
@@ -15,6 +15,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/lib/cart";
+import { cartTrackingPayload } from "@/lib/cart-tracking";
+import { trackPixel } from "@/lib/pixel";
+import { trackTiktok } from "@/lib/tiktok-pixel";
 import { cn } from "@/lib/utils";
 import {
   communesQuery,
@@ -75,6 +78,8 @@ function CheckoutContent() {
     wilaya: string;
     commune: string;
   } | null>(null);
+  const initiateCheckoutTracked = useRef(false);
+  const purchaseTrackedFor = useRef<string | null>(null);
   const { t } = useI18n();
 
   const code = wilayaCode ? Number(wilayaCode) : null;
@@ -97,6 +102,14 @@ function CheckoutContent() {
   const [coupon, setCoupon] = useState<AppliedCoupon>(null);
   const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
   const total = subtotal - discount + shippingFee;
+
+  useEffect(() => {
+    if (items.length === 0 || initiateCheckoutTracked.current) return;
+    initiateCheckoutTracked.current = true;
+    const payload = cartTrackingPayload(items, unitPrice, subtotal);
+    trackPixel("InitiateCheckout", payload);
+    trackTiktok("InitiateCheckout", payload);
+  }, [items, subtotal, unitPrice]);
 
   const wilayaOptions = useMemo(
     () =>
@@ -149,6 +162,13 @@ function CheckoutContent() {
         deskCode,
         couponCode: coupon?.code ?? null,
       });
+      if (purchaseTrackedFor.current !== id) {
+        purchaseTrackedFor.current = id;
+        const payload = cartTrackingPayload(items, unitPrice, total);
+        trackPixel("Purchase", payload, { eventID: id });
+        trackTiktok("CompletePayment", payload);
+        trackTiktok("PlaceAnOrder", payload);
+      }
       setDoneSnapshot({
         lines: items.map((i) => ({
           name: i.product_name,

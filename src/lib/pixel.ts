@@ -30,7 +30,15 @@ export function initPixel(pixelId: string | null | undefined) {
   window.fbq?.("track", "PageView");
 }
 
-export function trackPixel(event: string, params?: Record<string, unknown>) {
+export function trackPixel(
+  event: string,
+  params?: Record<string, unknown>,
+  options?: Record<string, unknown>,
+) {
   if (typeof window === "undefined") return;
+  if (options) {
+    window.fbq?.("track", event, params, options);
+    return;
+  }
   window.fbq?.("track", event, params);
 }

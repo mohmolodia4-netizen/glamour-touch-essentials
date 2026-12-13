@@ -19,3 +19,10 @@
 - [x] Keep admin libraries off the home page and defer non-critical PWA/cart code.
 - [x] Confirm cache headers: hashed assets already immutable for 1 year, sw.js no-cache (set by hosting).
 - [x] Verify home, Arabic, cart, product order form, pixels, and build output.
+
+## Cart pixel tracking
+
+- [x] Fire one Meta and TikTok AddToCart event per product-page add click.
+- [x] Fire InitiateCheckout once per non-empty cart checkout visit.
+- [x] Fire deduplicated cart Purchase, CompletePayment, and PlaceAnOrder events with the order total.
+- [x] Verify event payloads and confirm the existing direct-order and product-page events remain unchanged.
