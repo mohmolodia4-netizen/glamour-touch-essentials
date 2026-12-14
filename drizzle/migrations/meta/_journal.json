@@ -99,6 +99,13 @@
       "when": 1791422114480,
       "tag": "0013_coupon_products",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797211528133,
+      "tag": "0014_add_algerian_phone_validation",
+      "breakpoints": true
     }
   ]
 }

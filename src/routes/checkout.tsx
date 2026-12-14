@@ -28,7 +28,8 @@ import {
 } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { publicSettingsQuery } from "@/lib/store";
-import { resolveFeature, useFreeShippingThreshold } from "@/lib/features";
+import { resolveFeature, useFeature, useFreeShippingThreshold } from "@/lib/features";
+import { isInvalidPhoneError, normalizePhone } from "@/lib/phone";
 import { CouponInput, type AppliedCoupon } from "@/components/checkout/CouponInput";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -63,6 +64,8 @@ function CheckoutContent() {
   const { items, subtotal, clearCart, unitPrice } = useCart();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState(false);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const [wilayaCode, setWilayaCode] = useState("");
   const [deliveryType, setDeliveryType] = useState<DeliveryType>("domicile");
   const [commune, setCommune] = useState("");
@@ -81,6 +84,7 @@ function CheckoutContent() {
   const initiateCheckoutTracked = useRef(false);
   const purchaseTrackedFor = useRef<string | null>(null);
   const { t } = useI18n();
+  const phoneValidationOn = useFeature("phone_validation", true);
 
   const code = wilayaCode ? Number(wilayaCode) : null;
   const { data: rates = [] } = useQuery(shippingRatesQuery());
@@ -138,12 +142,23 @@ function CheckoutContent() {
     setDeskAddress("");
   }, [wilayaCode, deliveryType]);
 
+  function showPhoneError() {
+    setPhoneError(true);
+    phoneInputRef.current?.scrollIntoView({ block: "center" });
+    phoneInputRef.current?.focus({ preventScroll: true });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    let orderPhone = phone;
     if (items.length === 0) { toast.error(t("err.cartEmpty")); return; }
     if (!code) { toast.error(t("err.wilaya")); return; }
     if (fullName.trim().length < 3) { toast.error(t("err.name")); return; }
-    if (phone.replace(/\D/g, "").length < 9) { toast.error(t("err.phone")); return; }
+    if (phoneValidationOn) {
+      const normalizedPhone = normalizePhone(phone);
+      if (normalizedPhone === null) { showPhoneError(); return; }
+      orderPhone = normalizedPhone;
+    }
     if (!commune) { toast.error(t("err.commune")); return; }
     const address = deliveryType === "domicile" ? adresse : deskAddress;
     if (!address.trim())
@@ -154,7 +169,7 @@ function CheckoutContent() {
       const id = await placeCartOrder({
         items: items.map((i) => ({ product_id: i.product_id, color_name: i.color_name, quantity: i.quantity })),
         fullName,
-        phone,
+        phone: orderPhone,
         wilayaCode: code,
         commune,
         deliveryType,
@@ -187,7 +202,11 @@ function CheckoutContent() {
       setDone(id);
       toast.success(t("ok.order"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("err.generic"));
+      if (isInvalidPhoneError(error)) {
+        showPhoneError();
+      } else {
+        toast.error(error instanceof Error ? error.message : t("err.generic"));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -248,7 +267,33 @@ function CheckoutContent() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="phone">{t("form.phone")}</Label>
-                  <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05 00 00 00 00" maxLength={20} className="h-12 rounded-sm" />
+                  <Input
+                    ref={phoneInputRef}
+                    id="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      setPhoneError(false);
+                    }}
+                    onBlur={() => {
+                      if (phoneValidationOn) {
+                        setPhoneError(normalizePhone(phone) === null);
+                      }
+                    }}
+                    placeholder="05 00 00 00 00"
+                    maxLength={32}
+                    aria-invalid={phoneValidationOn && phoneError}
+                    aria-describedby={phoneValidationOn && phoneError ? "phone-error" : undefined}
+                    className="h-12 rounded-sm"
+                  />
+                  {phoneValidationOn && phoneError ? (
+                    <p id="phone-error" role="alert" className="text-sm text-destructive">
+                      {t("err.phone")}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="wilaya">{t("form.wilaya")}</Label>

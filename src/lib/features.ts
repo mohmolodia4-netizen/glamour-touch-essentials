@@ -16,6 +16,7 @@ export const FEATURES: { key: string; label: string; default: boolean }[] = [
   { key: "free_shipping", label: "Livraison gratuite", default: false },
   { key: "coupons", label: "Codes promo", default: false },
   { key: "pwa", label: "Application (PWA)", default: false },
+  { key: "phone_validation", label: "Validation du numéro de téléphone", default: true },
 ];
 
 export function resolveFeature(

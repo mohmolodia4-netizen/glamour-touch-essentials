@@ -17,8 +17,8 @@ export type Database = {
       app_settings: {
         Row: {
           facebook_url: string | null
-          feature_config: Json
-          features: Json
+          feature_config: NonNullable<Json>
+          features: NonNullable<Json>
           google_sheet_webhook_url: string | null
           hero_button_text: string | null
           hero_image_url: string | null
@@ -39,10 +39,11 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           facebook_url?: string | null
-          feature_config?: Json
-          features?: Json
+          feature_config?: NonNullable<Json>
+          features?: NonNullable<Json>
           google_sheet_webhook_url?: string | null
           hero_button_text?: string | null
           hero_image_url?: string | null
@@ -65,8 +66,8 @@ export type Database = {
         }
         Update: {
           facebook_url?: string | null
-          feature_config?: Json
-          features?: Json
+          feature_config?: NonNullable<Json>
+          features?: NonNullable<Json>
           google_sheet_webhook_url?: string | null
           hero_button_text?: string | null
           hero_image_url?: string | null
@@ -100,6 +101,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -130,6 +132,7 @@ export type Database = {
           wilaya_code: number
           wilaya_name: string
         }
+        ComputedFields: never
         Insert: {
           commune_name: string
           id?: number
@@ -151,6 +154,7 @@ export type Database = {
           coupon_id: string
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           coupon_id: string
           product_id: string
@@ -191,6 +195,7 @@ export type Database = {
           used_count: number
           value: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -228,6 +233,7 @@ export type Database = {
           product_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -261,6 +267,7 @@ export type Database = {
           quantity: number
           unit_price: number | null
         }
+        ComputedFields: never
         Insert: {
           color_name?: string | null
           created_at?: string
@@ -322,6 +329,7 @@ export type Database = {
           wilaya_id: number
           wilaya_name: string
         }
+        ComputedFields: never
         Insert: {
           adresse?: string | null
           commune: string
@@ -391,6 +399,7 @@ export type Database = {
           stock_quantity: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color_hex?: string
           color_name: string
@@ -443,6 +452,7 @@ export type Database = {
           stock_quantity: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           created_at?: string
@@ -495,6 +505,7 @@ export type Database = {
           wilaya_code: number
           wilaya_name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           domicile_fee: number
@@ -522,6 +533,7 @@ export type Database = {
           wilaya_code: number
           wilaya_name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           address: string
@@ -551,6 +563,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -574,7 +587,7 @@ export type Database = {
         Args: { _end: string; _start: string; _tz?: string }
         Returns: Json
       }
-      claim_first_admin: { Args: never; Returns: boolean }
+      claim_first_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       coupon_apply: {
         Args: { _code: string; _consume: boolean; _subtotal: number }
         Returns: {
@@ -596,9 +609,12 @@ export type Database = {
         Args: { _min: number; _pct: number; _price: number; _qty: number }
         Returns: number
       }
-      free_shipping_threshold: { Args: never; Returns: number }
+      free_shipping_threshold: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_public_settings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           facebook_url: string
           feature_config: Json
@@ -626,6 +642,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      normalize_dz_phone: { Args: { _input: string }; Returns: string }
       place_cart_order:
         | {
             Args: {
@@ -712,7 +729,7 @@ export type Database = {
             }
             Returns: string
           }
-      qty_discount_on: { Args: never; Returns: boolean }
+      qty_discount_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       validate_coupon:
         | { Args: { _code: string; _subtotal: number }; Returns: Json }
         | {

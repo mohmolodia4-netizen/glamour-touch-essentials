@@ -20,3 +20,4 @@
 - Cart action-only controls subscribe to a stable actions context, and product forms/delivery selectors have memo boundaries; this prevents unrelated cart, gallery and text-input updates from rerendering them without changing order logic.
 - Google Fonts CSS is injected non-blocking by the root inline language script from `src/lib/fonts.ts` (used weights only, Cairo only for Arabic, active-language WOFF2 preloads); this keeps fonts off the critical path without changing typography.
 - `CartDrawer` and `PwaInstall` are `React.lazy` chunks with same-look fallbacks; keep admin-only libraries (recharts, calendar) imported only from admin components so they stay out of storefront chunks.
+- Algerian phone normalization lives in `src/lib/phone.ts` and `public.normalize_dz_phone()`; both order forms use it behind `features.phone_validation` (default ON), and the insert trigger applies the same rules transactionally without touching existing orders.

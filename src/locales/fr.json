@@ -77,7 +77,7 @@
   "form.noResults": "Aucun résultat.",
   "err.wilaya": "Veuillez choisir une wilaya.",
   "err.name": "Nom complet requis.",
-  "err.phone": "Numéro de téléphone invalide.",
+  "err.phone": "Numéro invalide. Exemple : 0555 12 34 56",
   "err.commune": "Veuillez choisir une commune.",
   "err.address": "Adresse de livraison requise.",
   "err.desk": "Veuillez choisir un point Stop Desk.",

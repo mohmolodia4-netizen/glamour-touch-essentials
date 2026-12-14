@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, ShieldCheck, Truck, X } from "lucide-react";
 
@@ -24,6 +24,7 @@ import {
 } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { useFeature, useFreeShippingThreshold } from "@/lib/features";
+import { isInvalidPhoneError, normalizePhone } from "@/lib/phone";
 import { CouponInput, type AppliedCoupon } from "@/components/checkout/CouponInput";
 import { discountedUnit } from "@/lib/store";
 
@@ -33,6 +34,8 @@ type Line = { color: string; quantity: number };
 export const OrderForm = memo(function OrderForm({ product }: { product: Product }) {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState(false);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const [wilayaCode, setWilayaCode] = useState<string>("");
   const [deliveryType, setDeliveryType] = useState<DeliveryType>("domicile");
   const [commune, setCommune] = useState("");
@@ -44,6 +47,7 @@ export const OrderForm = memo(function OrderForm({ product }: { product: Product
   const [done, setDone] = useState<string | null>(null);
   const [startedCheckout, setStartedCheckout] = useState(false);
   const { t } = useI18n();
+  const phoneValidationOn = useFeature("phone_validation", true);
 
   const code = wilayaCode ? Number(wilayaCode) : null;
   const { data: rates = [] } = useQuery(shippingRatesQuery());
@@ -166,8 +170,15 @@ export const OrderForm = memo(function OrderForm({ product }: { product: Product
     touchCheckout();
   }
 
+  function showPhoneError() {
+    setPhoneError(true);
+    phoneInputRef.current?.scrollIntoView({ block: "center" });
+    phoneInputRef.current?.focus({ preventScroll: true });
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    let orderPhone = phone;
     if (!code) {
       toast.error(t("err.wilaya"));
       return;
@@ -176,9 +187,13 @@ export const OrderForm = memo(function OrderForm({ product }: { product: Product
       toast.error(t("err.name"));
       return;
     }
-    if (phone.replace(/\D/g, "").length < 9) {
-      toast.error(t("err.phone"));
-      return;
+    if (phoneValidationOn) {
+      const normalizedPhone = normalizePhone(phone);
+      if (normalizedPhone === null) {
+        showPhoneError();
+        return;
+      }
+      orderPhone = normalizedPhone;
     }
     if (!commune) {
       toast.error(t("err.commune"));
@@ -209,7 +224,7 @@ export const OrderForm = memo(function OrderForm({ product }: { product: Product
         })),
 
         fullName,
-        phone,
+        phone: orderPhone,
         wilayaCode: code,
         commune,
         deliveryType,
@@ -246,9 +261,13 @@ export const OrderForm = memo(function OrderForm({ product }: { product: Product
       setDone(orderId);
       toast.success(t("ok.order"));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("err.generic"),
-      );
+      if (isInvalidPhoneError(error)) {
+        showPhoneError();
+      } else {
+        toast.error(
+          error instanceof Error ? error.message : t("err.generic"),
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -288,6 +307,7 @@ export const OrderForm = memo(function OrderForm({ product }: { product: Product
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
       onFocus={touchCheckout}
       className="w-full min-w-0 rounded-sm border border-border bg-card p-6 shadow-soft sm:p-8"
@@ -316,16 +336,33 @@ export const OrderForm = memo(function OrderForm({ product }: { product: Product
         <div className="grid min-w-0 gap-2">
           <Label htmlFor="phone">{t("form.phone")}</Label>
           <Input
+            ref={phoneInputRef}
             id="phone"
             type="tel"
             inputMode="tel"
+            autoComplete="tel"
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onChange={(event) => {
+              setPhone(event.target.value);
+              setPhoneError(false);
+            }}
+            onBlur={() => {
+              if (phoneValidationOn) {
+                setPhoneError(normalizePhone(phone) === null);
+              }
+            }}
             placeholder="05 00 00 00 00"
-            maxLength={20}
+            maxLength={32}
             required
+            aria-invalid={phoneValidationOn && phoneError}
+            aria-describedby={phoneValidationOn && phoneError ? "phone-error" : undefined}
             className="h-12 rounded-sm"
           />
+          {phoneValidationOn && phoneError ? (
+            <p id="phone-error" role="alert" className="text-sm text-destructive">
+              {t("err.phone")}
+            </p>
+          ) : null}
         </div>
 
         <div className="grid min-w-0 gap-2">

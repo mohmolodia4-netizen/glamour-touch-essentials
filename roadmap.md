@@ -26,3 +26,9 @@
 - [x] Fire InitiateCheckout once per non-empty cart checkout visit.
 - [x] Fire deduplicated cart Purchase, CompletePayment, and PlaceAnOrder events with the order total.
 - [x] Verify event payloads and confirm the existing direct-order and product-page events remain unchanged.
+
+## Algerian phone validation
+
+- [ ] Add shared mobile normalization and inline errors to direct and cart order forms.
+- [x] Add the default-on feature flag and transactional database trigger without changing existing orders.
+- [ ] Verify normalization, rejection cases, feature-off behavior, server errors, and unchanged order events.
