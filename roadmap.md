@@ -29,6 +29,6 @@
 
 ## Algerian phone validation
 
-- [ ] Add shared mobile normalization and inline errors to direct and cart order forms.
+- [x] Add shared mobile normalization and inline errors to direct and cart order forms.
 - [x] Add the default-on feature flag and transactional database trigger without changing existing orders.
-- [ ] Verify normalization, rejection cases, feature-off behavior, server errors, and unchanged order events.
+- [x] Verify normalization and rejection rules in 14 passing tests and database queries; browser-check both forms, client feature-off behavior, and server errors without saving orders. Pixel and notification code remains unchanged; the database off switch was not exercised against live settings.
